@@ -18,6 +18,7 @@ hiddenimports = [
     "pikepdf",
     "pikepdf._core",
     "PIL",
+    "PySide6.QtPrintSupport",
 ]
 
 for pkg in ("pymupdf", "pikepdf"):

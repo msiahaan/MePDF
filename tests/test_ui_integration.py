@@ -194,3 +194,60 @@ def test_toolbar_annotate_and_sign_actions_and_canvas_interactions(tmp_path: Pat
     assert canvas._signature_overlay is None
     assert ctrl.tool_mode == ToolMode.PAN
 
+
+def test_print_and_compress_actions_and_compress_dialog(tmp_path: Path, qapp) -> None:
+    from mepdf.core.compressor import CompressionPreset
+    from mepdf.ui.dialogs.compress_dialog import CompressDialog
+
+    theme_mgr = ThemeManager(initial_mode=ThemeMode.DARK)
+    store = SignatureStore(storage_dir=tmp_path / "sigs3")
+    win = MainWindow(theme_manager=theme_mgr, signature_store=store)
+
+    # Disabled when no document is open
+    assert win.act_print.isEnabled() is False
+    assert win.act_print_preview.isEnabled() is False
+    assert win.act_compress.isEnabled() is False
+
+    # Open a document -> actions become enabled with non-null vector icons in both themes
+    tab = win.action_open_sample_pdf()
+    ctrl = tab.controller
+    assert win.act_print.isEnabled() is True
+    assert win.act_print_preview.isEnabled() is True
+    assert win.act_compress.isEnabled() is True
+    assert not win.act_print.icon().isNull()
+    assert not win.act_compress.icon().isNull()
+
+    win.action_toggle_theme()
+    assert not win.act_print.icon().isNull()
+    assert not win.act_compress.icon().isNull()
+
+    # Check suggested compressed save path
+    saved_orig = tmp_path / "report.pdf"
+    ctrl.save_to_file(str(saved_orig))
+    assert ctrl.suggested_compressed_save_path().endswith("report_compressed.pdf")
+
+    # Exercise CompressDialog presets, custom switch, and async preview worker
+    dlg = CompressDialog(ctrl, win)
+    assert dlg.current_options().preset == CompressionPreset.BALANCED
+    assert dlg.chk_open_new_tab.isChecked() is True
+
+    dlg.rb_maximum.setChecked(True)
+    assert dlg.current_options().preset == CompressionPreset.MAXIMUM
+    assert dlg.spin_dpi_target.value() == 96
+
+    # Adjusting slider switches preset to CUSTOM
+    dlg.slider_quality.setValue(65)
+    assert dlg.rb_custom.isChecked() is True
+    assert dlg.current_options().preset == CompressionPreset.CUSTOM
+    assert dlg.current_options().jpeg_quality == 65
+
+    # Run async preview compression and wait for worker completion
+    dlg.start_preview_compression()
+    assert dlg._worker is not None
+    assert dlg._worker.wait(10000) is True
+    qapp.processEvents()
+    assert dlg._cached_result is not None
+    assert dlg._cached_result.page_count == 3
+    dlg.close()
+
+

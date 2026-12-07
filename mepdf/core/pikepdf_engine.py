@@ -75,14 +75,27 @@ class PikePDFEngine:
         pdf_bytes: bytes,
         output_path: str,
         encryption: Optional[EncryptionConfig] = None,
+        optimize_streams: bool = False,
     ) -> None:
-        """Save working PDF bytes to disk, optionally applying AES-256 encryption via pikepdf."""
+        """
+        Save working PDF bytes to disk, optionally applying AES-256 encryption via pikepdf.
+        When `optimize_streams` is True and encryption is disabled, writes the already-optimized
+        bytes directly so compression ratios match 1:1; when encrypted, enables pikepdf stream
+        and object-stream compression.
+        """
+        should_encrypt = bool(
+            encryption
+            and encryption.enabled
+            and (encryption.user_password or encryption.owner_password)
+        )
+        if optimize_streams and not should_encrypt:
+            Path(output_path).write_bytes(pdf_bytes)
+            return
+
         src_buf = io.BytesIO(pdf_bytes)
         with pikepdf.open(src_buf) as pdf:
             enc_obj = None
-            if encryption and encryption.enabled and (
-                encryption.user_password or encryption.owner_password
-            ):
+            if should_encrypt and encryption is not None:
                 owner_pw = encryption.owner_password or encryption.user_password
                 enc_obj = pikepdf.Encryption(
                     user=encryption.user_password,
@@ -90,7 +103,16 @@ class PikePDFEngine:
                     R=6,  # AES-256 encryption
                     allow=encryption.permissions.to_pikepdf_permissions(),
                 )
-            pdf.save(output_path, encryption=enc_obj)
+            if optimize_streams:
+                pdf.save(
+                    output_path,
+                    encryption=enc_obj,
+                    compress_streams=True,
+                    object_stream_mode=pikepdf.ObjectStreamMode.generate,
+                    recompress_flate=True,
+                )
+            else:
+                pdf.save(output_path, encryption=enc_obj)
 
     @staticmethod
     def encrypt_pdf_bytes(

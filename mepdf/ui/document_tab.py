@@ -7,8 +7,10 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QSplitter, QTabWidget, QVBoxLayout, QWidget
 
+from mepdf.core.compressor import CompressionResult
 from mepdf.core.document_controller import PDFDocumentController
 from mepdf.core.signature_store import SignatureStore
+from mepdf.ui.dialogs.compress_dialog import CompressDialog
 from mepdf.ui.dialogs.encryption_dialog import EncryptionDialog
 from mepdf.ui.dialogs.organize_pages_dialog import OrganizePagesDialog, SplitPDFDialog
 from mepdf.ui.dialogs.signature_dialog import SignatureDialog
@@ -124,3 +126,11 @@ class DocumentTabWidget(QWidget):
         dlg = EncryptionDialog(self.controller.encryption_config, self)
         if dlg.exec():
             self.controller.set_encryption_config(dlg.result_config())
+
+    def open_compress_dialog(self) -> Optional[tuple[str, CompressionResult, bool]]:
+        if self.controller.page_count == 0:
+            return None
+        dlg = CompressDialog(self.controller, self)
+        if dlg.exec() and dlg.saved_path and dlg.saved_result is not None:
+            return dlg.saved_path, dlg.saved_result, dlg.open_in_new_tab
+        return None

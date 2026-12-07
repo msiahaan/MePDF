@@ -22,6 +22,12 @@
   - Reorder pages via drag-and-drop in the left **Pages** sidebar or the multi-column **Organize Pages Grid** dialog.
   - Rotate (`±90°`), delete, insert blank pages, **Merge** multiple PDFs, and **Split / Extract** pages by range or every $N$ pages.
   - Protect PDFs with **256-bit AES encryption (`R=6`)**, user/owner passwords, and granular permissions.
+- **Native PDF Printing & Print Preview (`QtPrintSupport` + `PyMuPDF`)**:
+  - Print directly (`Ctrl+P`) or inspect pages with **Print Preview** before printing.
+  - Supports printer selection, page ranges, current page, multiple copies/collation, reverse page order, grayscale mode, automatic portrait/landscape orientation per page, and mid-job cancellation.
+- **PDF Document Compression (`PyMuPDF` + `pikepdf`)**:
+  - Reduce PDF file size (`Ctrl+Shift+C` or toolbar **Compress**) with **Lossless**, **Balanced**, **Maximum**, or **Custom** settings (image DPI downsampling, JPEG quality, grayscale conversion, font subsetting, and optional metadata/thumbnail stripping).
+  - Preview exact before/after file size savings asynchronously before saving to `<name>_compressed.pdf` (preserving AES-256 encryption if enabled).
 
 ## Setup & Running
 
@@ -40,13 +46,13 @@ python -m venv .venv
 ## Building Installers (Windows & macOS)
 
 ### Pre-Built Release Installers (GitHub Actions)
-Pushing a version tag (e.g. `v1.0.0`) or running the **Build & Release Installers** workflow in [`.github/workflows/release.yml`](.github/workflows/release.yml) automatically builds and publishes:
+Pushing a version tag (e.g. `v1.0.1`) or running the **Build & Release Installers** workflow in [`.github/workflows/release.yml`](.github/workflows/release.yml) automatically builds and publishes:
 - **Windows (x64)**:
-  - `MePDF-Setup-1.0.0-win64.exe` (Inno Setup Wizard with license screen, shortcuts, optional `.pdf` file association, and uninstaller)
-  - `MePDF-Portable-1.0.0-win64.zip` (Standalone portable folder)
+  - `MePDF-Setup-1.0.1-win64.exe` (Inno Setup Wizard with automatic clean removal of prior MePDF versions before installing, license screen, shortcuts, optional `.pdf` file association, and uninstaller — while preserving saved signatures and settings)
+  - `MePDF-Portable-1.0.1-win64.zip` (Standalone portable folder)
 - **macOS (Apple Silicon & Intel)**:
-  - `MePDF-1.0.0-macOS-arm64.dmg` (`MePDF.app` + `Applications` drag-and-drop shortcut)
-  - `MePDF-1.0.0-macOS-x86_64.dmg` (`MePDF.app` + `Applications` drag-and-drop shortcut)
+  - `MePDF-1.0.1-macOS-arm64.dmg` (`MePDF.app` + `Applications` drag-and-drop shortcut)
+  - `MePDF-1.0.1-macOS-x86_64.dmg` (`MePDF.app` + `Applications` drag-and-drop shortcut)
 
 ### Local Build Commands
 - **Windows (PowerShell)**:

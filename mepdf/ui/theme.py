@@ -530,6 +530,27 @@ def create_vector_icon(
     elif name == "encrypt":
         p.drawRoundedRect(QRectF(4, 9, s - 8, s - 11), 2, 2)
         p.drawArc(QRectF(6, 3.5, s - 12, 10), 0, 16 * 180)
+    elif name == "print":
+        # Top paper input sheet
+        p.drawRect(QRectF(5.5, 2.5, s - 11, 5))
+        # Printer body
+        p.drawRoundedRect(QRectF(2.5, 7.5, s - 5, 6.5), 1.8, 1.8)
+        # Bottom paper output tray with accent highlight
+        p.setBrush(accent)
+        p.drawRect(QRectF(5.5, 11.5, s - 11, 6))
+    elif name == "compress":
+        # Document frame with inward compression arrows
+        p.drawRoundedRect(QRectF(4, 2.5, s - 8, s - 5), 2, 2)
+        p.setPen(QPen(accent, 1.9, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        mid_x = s / 2.0
+        # Top downward arrow
+        p.drawLine(QPointF(mid_x, 4.5), QPointF(mid_x, 8.5))
+        p.drawLine(QPointF(mid_x - 2.3, 6.5), QPointF(mid_x, 8.5))
+        p.drawLine(QPointF(mid_x + 2.3, 6.5), QPointF(mid_x, 8.5))
+        # Bottom upward arrow
+        p.drawLine(QPointF(mid_x, s - 4.5), QPointF(mid_x, s - 8.5))
+        p.drawLine(QPointF(mid_x - 2.3, s - 6.5), QPointF(mid_x, s - 8.5))
+        p.drawLine(QPointF(mid_x + 2.3, s - 6.5), QPointF(mid_x, s - 8.5))
     elif name == "theme_dark":
         p.setBrush(QColor("#fbbf24"))
         p.setPen(QPen(QColor("#f59e0b"), 1.6))

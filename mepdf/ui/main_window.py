@@ -25,9 +25,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from mepdf.core.compressor import format_byte_size
 from mepdf.core.document_controller import PDFDocumentController, ToolMode, ViewMode
 from mepdf.core.mupdf_engine import MuPDFEngine
 from mepdf.core.pikepdf_engine import PasswordRequiredError, PikePDFEngine
+from mepdf.core.print_service import PrintService
 from mepdf.core.signature_store import SignatureStore
 from mepdf.ui.document_tab import DocumentTabWidget
 from mepdf.ui.theme import ThemeManager, ThemeMode
@@ -92,6 +94,24 @@ class MainWindow(QMainWindow):
         self.act_save_as.setShortcut(QKeySequence("Ctrl+Shift+S"))
         self.act_save_as.triggered.connect(self.action_save_as)
         file_menu.addAction(self.act_save_as)
+
+        self.act_compress = QAction("Compress", self)
+        self.act_compress.setToolTip("Compress PDF Document & Save As... (Ctrl+Shift+C)")
+        self.act_compress.setShortcut(QKeySequence("Ctrl+Shift+C"))
+        self.act_compress.triggered.connect(self.action_compress_pdf)
+        file_menu.addAction(self.act_compress)
+
+        file_menu.addSeparator()
+        self.act_print = QAction("Print", self)
+        self.act_print.setToolTip("Print Active PDF Document (Ctrl+P)")
+        self.act_print.setShortcut(QKeySequence.StandardKey.Print)
+        self.act_print.triggered.connect(self.action_print)
+        file_menu.addAction(self.act_print)
+
+        self.act_print_preview = QAction("Print Preview...", self)
+        self.act_print_preview.setToolTip("Preview PDF Pages Before Printing")
+        self.act_print_preview.triggered.connect(self.action_print_preview)
+        file_menu.addAction(self.act_print_preview)
 
         file_menu.addSeparator()
         self.act_close_tab = QAction("Close Tab", self)
@@ -221,6 +241,7 @@ class MainWindow(QMainWindow):
 
         self.toolbar.addAction(self.act_open)
         self.toolbar.addAction(self.act_save)
+        self.toolbar.addAction(self.act_print)
         self.toolbar.addSeparator()
 
         self.toolbar.addAction(self.act_undo)
@@ -250,6 +271,7 @@ class MainWindow(QMainWindow):
         self.toolbar.addAction(self.act_merge)
         self.toolbar.addAction(self.act_split)
         self.toolbar.addAction(self.act_encrypt)
+        self.toolbar.addAction(self.act_compress)
         self.toolbar.addSeparator()
         self.toolbar.addAction(self.act_toggle_theme)
 
@@ -467,7 +489,11 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     # File Operations (Open, New, Sample, Save, Save As with _redacted safety)
     # ------------------------------------------------------------------
-    def action_open_pdf(self, file_path: Optional[str] = None) -> Optional[DocumentTabWidget]:
+    def action_open_pdf(
+        self,
+        file_path: Optional[str] = None,
+        initial_password: str = "",
+    ) -> Optional[DocumentTabWidget]:
         if not file_path:
             file_path, _ = QFileDialog.getOpenFileName(
                 self,
@@ -479,7 +505,7 @@ class MainWindow(QMainWindow):
             return None
 
         ctrl = PDFDocumentController(self)
-        password = ""
+        password = initial_password
         while True:
             try:
                 ctrl.load_from_file(file_path, password=password)
@@ -552,6 +578,58 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "Save As Error", f"Failed to save PDF:\n{exc}")
             return False
+
+    def action_print(self) -> bool:
+        ctrl = self.current_controller()
+        if ctrl is None or ctrl.page_count == 0:
+            return False
+        printed = PrintService.print_document(
+            self,
+            ctrl.pdf_bytes,
+            title=ctrl.raw_title,
+            current_page=ctrl.current_page,
+        )
+        if printed:
+            self.statusBar().showMessage(f"Sent '{ctrl.raw_title}' to printer.", 5000)
+        return printed
+
+    def action_print_preview(self) -> None:
+        ctrl = self.current_controller()
+        if ctrl is None or ctrl.page_count == 0:
+            return
+        PrintService.print_preview(
+            self,
+            ctrl.pdf_bytes,
+            title=ctrl.raw_title,
+            current_page=ctrl.current_page,
+        )
+
+    def action_compress_pdf(self) -> Optional[str]:
+        tab = self.current_tab()
+        if tab is None:
+            return None
+        outcome = tab.open_compress_dialog()
+        if outcome is None:
+            return None
+        saved_path, result, open_in_new_tab = outcome
+        orig_str = format_byte_size(result.original_size)
+        comp_str = format_byte_size(result.compressed_size)
+        summary = (
+            f"Saved compressed PDF to '{Path(saved_path).name}' "
+            f"({orig_str} → {comp_str}, -{result.reduction_percent:.1f}%)."
+        )
+        self.statusBar().showMessage(summary, 8000)
+
+        if open_in_new_tab:
+            pw = (
+                tab.controller.encryption_config.user_password
+                if tab.controller.encryption_config.enabled
+                else ""
+            )
+            self.action_open_pdf(saved_path, initial_password=pw)
+        else:
+            QMessageBox.information(self, "Compression Complete", summary)
+        return saved_path
 
     # ------------------------------------------------------------------
     # Edit, View, Tool & Page Actions
@@ -685,6 +763,9 @@ class MainWindow(QMainWindow):
         for act in (
             self.act_save,
             self.act_save_as,
+            self.act_compress,
+            self.act_print,
+            self.act_print_preview,
             self.act_close_tab,
             self.act_undo,
             self.act_redo,
@@ -760,6 +841,7 @@ class MainWindow(QMainWindow):
         # Update dynamic vector icons for current theme
         self.act_open.setIcon(tm.icon("open"))
         self.act_save.setIcon(tm.icon("save"))
+        self.act_print.setIcon(tm.icon("print"))
         self.act_undo.setIcon(tm.icon("undo"))
         self.act_redo.setIcon(tm.icon("redo"))
         self.act_tool_pan.setIcon(tm.icon("pan"))
@@ -771,6 +853,7 @@ class MainWindow(QMainWindow):
         self.act_rot_left.setIcon(tm.icon("rotate_left"))
         self.act_rot_right.setIcon(tm.icon("rotate_right"))
         self.act_encrypt.setIcon(tm.icon("encrypt"))
+        self.act_compress.setIcon(tm.icon("compress"))
 
         if tm.is_dark:
             self.act_toggle_theme.setIcon(tm.icon("theme_dark"))

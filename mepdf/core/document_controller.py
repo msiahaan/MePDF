@@ -218,6 +218,29 @@ class PDFDocumentController(QObject):
             return f"{stem}_redacted.pdf"
         return f"{stem}.pdf"
 
+    def suggested_compressed_save_path(self) -> str:
+        """Return recommended output path for saving a compressed copy (`<stem>_compressed.pdf`)."""
+        if self._file_path:
+            p = Path(self._file_path)
+            stem = p.stem if p.stem.endswith("_compressed") else f"{p.stem}_compressed"
+            return str(p.with_name(f"{stem}{p.suffix or '.pdf'}"))
+        stem = Path(self._display_title).stem
+        if not stem.endswith("_compressed"):
+            stem = f"{stem}_compressed"
+        return f"{stem}.pdf"
+
+    def save_compressed_bytes(self, compressed_bytes: bytes, target_path: str) -> str:
+        """Save compressed PDF bytes to `target_path`, preserving active AES-256 encryption if configured."""
+        if not target_path:
+            raise ValueError("A target file path is required to save the compressed document.")
+        PikePDFEngine.save_pdf_file(
+            compressed_bytes,
+            target_path,
+            encryption=self.encryption_config,
+            optimize_streams=True,
+        )
+        return str(Path(target_path).resolve())
+
     def save_to_file(self, target_path: Optional[str] = None) -> str:
         """Save the current PDF buffer (with any configured pikepdf encryption) to disk."""
         out_path = target_path or self._file_path
