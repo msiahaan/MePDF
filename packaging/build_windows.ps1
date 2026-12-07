@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 $RootDir = Split-Path -Parent $PSScriptRoot
 Set-Location $RootDir
 
-$Version = "1.0.0"
+$Version = "1.0.1"
 $VenvPython = Join-Path $RootDir ".venv\Scripts\python.exe"
 if (Test-Path $VenvPython) {
     $PythonExe = $VenvPython

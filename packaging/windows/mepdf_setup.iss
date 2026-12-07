@@ -1,7 +1,7 @@
 ; Inno Setup 6 Script for MePDF (Windows x64 Installer)
 
 #define MyAppName "MePDF"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "msiahaan"
 #define MyAppURL "https://github.com/msiahaan/MePDF"
 #define MyAppExeName "MePDF.exe"
