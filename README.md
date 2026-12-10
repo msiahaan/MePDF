@@ -15,7 +15,7 @@
   - Save signatures to your local library (`~/.mepdf/signatures/`) for 1-click reuse.
   - Drag and resize the signature box interactively on any PDF page before stamping.
 - **PDF Watermarking — Text & Image/Logo (`PyMuPDF` + `Pillow`)**:
-  - Add customizable **Text** (single/multi-line, Base14 fonts, size, color, presets like `CONFIDENTIAL` / `DRAFT`) or **Image / Logo** watermarks (with optional white-background transparency cleanup and page-relative scaling) via **Page -> Watermark...** (`Ctrl+Shift+W`) or the toolbar button.
+  - Add customizable **Text** (single/multi-line, Base14 fonts, size, color, presets like `CONFIDENTIAL` / `DRAFT`) or **Image / Logo** watermarks (with optional white-background transparency cleanup and page-relative scaling) via **Page -> Watermark...** (`Ctrl+Shift+W`), the toolbar button, or the right-hand **Inspector** panel.
   - Configure opacity (`5%–100%`), arbitrary rotation (`-180°` to `180°`), single-anchor or **Tile Across Page** grid placement, layer order (**In Front of Content** or **Behind Page Content**), and target page ranges (**All**, **Current**, **Odd**, **Even**, or **Custom** ranges like `1-3, 5`).
   - Includes a live WYSIWYG single-page preview and full per-tab `Undo` / `Redo` support.
 - **Two-Step Permanent Redaction & Metadata Sanitization (`PyMuPDF` + `pikepdf`)**:

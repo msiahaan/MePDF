@@ -52,6 +52,7 @@ class InspectorPanel(QWidget):
         signature_store: SignatureStore,
         on_open_signature_dialog: Callable[[], None],
         on_open_encryption_dialog: Callable[[], None],
+        on_open_watermark_dialog: Optional[Callable[[], None]] = None,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -59,6 +60,7 @@ class InspectorPanel(QWidget):
         self.signature_store = signature_store
         self._on_open_signature_dialog = on_open_signature_dialog
         self._on_open_encryption_dialog = on_open_encryption_dialog
+        self._on_open_watermark_dialog = on_open_watermark_dialog
 
         self._build_ui()
 
@@ -153,7 +155,21 @@ class InspectorPanel(QWidget):
         sig_layout.addLayout(sig_btn_row)
         root.addWidget(sig_group)
 
-        # --- Group 3: Two-Step Redaction & Metadata Scrubbing ---
+        # --- Group 3: Page Watermark ---
+        watermark_group = QGroupBox("Page Watermark")
+        watermark_layout = QVBoxLayout(watermark_group)
+
+        self.btn_open_watermark = QPushButton("💧 Add Watermark...")
+        self.btn_open_watermark.setToolTip(
+            "Add a customizable text or image/logo watermark to PDF pages (Ctrl+Shift+W)"
+        )
+        self.btn_open_watermark.setEnabled(self._on_open_watermark_dialog is not None)
+        if self._on_open_watermark_dialog is not None:
+            self.btn_open_watermark.clicked.connect(self._on_open_watermark_dialog)
+        watermark_layout.addWidget(self.btn_open_watermark)
+        root.addWidget(watermark_group)
+
+        # --- Group 4: Two-Step Redaction & Metadata Scrubbing ---
         redact_group = QGroupBox("Redaction && Sanitization")
         redact_layout = QVBoxLayout(redact_group)
 
@@ -192,7 +208,7 @@ class InspectorPanel(QWidget):
         redact_layout.addWidget(self.btn_apply_redactions)
         root.addWidget(redact_group)
 
-        # --- Group 4: Document Security & Metadata ---
+        # --- Group 5: Document Security & Metadata ---
         sec_group = QGroupBox("Document Security && Metadata")
         sec_layout = QVBoxLayout(sec_group)
 
@@ -222,6 +238,9 @@ class InspectorPanel(QWidget):
     def _refresh_all(self) -> None:
         self._update_redaction_badge(self.controller.pending_redactions_count())
         self._update_security_badge(self.controller.encryption_config.enabled)
+        self.btn_open_watermark.setEnabled(
+            self._on_open_watermark_dialog is not None and self.controller.page_count > 0
+        )
         meta = PikePDFEngine.get_metadata(self.controller.pdf_bytes)
         self.meta_title_input.setText(meta.get("Title", ""))
         self.meta_author_input.setText(meta.get("Author", ""))

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QSplitter, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QMessageBox, QSplitter, QTabWidget, QVBoxLayout, QWidget
 
 from mepdf.core.compressor import CompressionResult
 from mepdf.core.document_controller import PDFDocumentController
@@ -80,6 +80,7 @@ class DocumentTabWidget(QWidget):
             self.signature_store,
             on_open_signature_dialog=self.open_signature_dialog,
             on_open_encryption_dialog=self.open_encryption_dialog,
+            on_open_watermark_dialog=self.open_watermark_dialog,
         )
         self.inspector_panel.setMinimumWidth(250)
         self.inspector_panel.setMaximumWidth(350)
@@ -143,5 +144,12 @@ class DocumentTabWidget(QWidget):
         if dlg.exec():
             cfg = dlg.result_config()
             if cfg is not None:
-                return self.controller.apply_watermark(cfg)
+                try:
+                    return self.controller.apply_watermark(cfg)
+                except Exception as exc:
+                    QMessageBox.critical(
+                        self,
+                        "Watermark Error",
+                        f"Could not apply watermark:\n{exc}",
+                    )
         return None

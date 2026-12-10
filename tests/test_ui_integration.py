@@ -254,6 +254,7 @@ def test_print_and_compress_actions_and_compress_dialog(tmp_path: Path, qapp) ->
 def test_watermark_action_dialog_live_preview_and_undo(tmp_path: Path, qapp) -> None:
     import io
     from PIL import Image
+    from PySide6.QtWidgets import QDialog
     from mepdf.core.mupdf_engine import MuPDFEngine
     from mepdf.core.watermark import WatermarkPageScope, WatermarkType
     from mepdf.ui.dialogs.watermark_dialog import WatermarkDialog
@@ -270,10 +271,26 @@ def test_watermark_action_dialog_live_preview_and_undo(tmp_path: Path, qapp) -> 
     assert win.act_watermark.isEnabled() is True
     assert not win.act_watermark.icon().isNull()
 
+    # Right-hand Inspector quick button exists and is enabled for loaded document
+    assert tab.inspector_panel.btn_open_watermark.isEnabled() is True
+    assert tab.inspector_panel._on_open_watermark_dialog == tab.open_watermark_dialog
+
     win.action_toggle_theme()
     assert not win.act_watermark.icon().isNull()
 
     dlg = WatermarkDialog(ctrl, win)
+    dlg.show()
+    qapp.processEvents()
+
+    # Verify dialog & Apply buttons fit comfortably within the available screen height
+    avail = qapp.primaryScreen().availableGeometry()
+    assert dlg.minimumSizeHint().height() <= 600
+    assert dlg.height() <= avail.height()
+    assert dlg.btn_apply.isVisible() is True
+    assert dlg.btn_preview_apply.isVisible() is True
+    assert dlg.btn_apply.geometry().bottom() <= dlg.height()
+    assert dlg.btn_preview_apply.geometry().bottom() <= dlg.height()
+
     assert dlg.preview_label.pixmap() is not None
     assert not dlg.preview_label.pixmap().isNull()
 
@@ -296,10 +313,16 @@ def test_watermark_action_dialog_live_preview_and_undo(tmp_path: Path, qapp) -> 
     assert cfg_img.watermark_type == WatermarkType.IMAGE
     assert cfg_img.remove_white_background is True
 
-    # Switch back to Text tab, apply, and verify Undo/Redo via MainWindow
+    # Switch back to Text tab, click the Apply button on the Watermark preview pane, and apply
     dlg.type_tabs.setCurrentIndex(0)
     dlg.text_edit.setPlainText("VERIFIED 1.0.2")
-    applied = ctrl.apply_watermark(dlg.current_config())
+    dlg.btn_preview_apply.click()
+    qapp.processEvents()
+    assert dlg.result() == QDialog.DialogCode.Accepted
+    accepted_cfg = dlg.result_config()
+    assert accepted_cfg is not None
+
+    applied = ctrl.apply_watermark(accepted_cfg)
     assert applied == 2
     assert "VERIFIED 1.0.2" in MuPDFEngine.extract_page_text(ctrl.pdf_bytes, 0)
     assert "VERIFIED 1.0.2" not in MuPDFEngine.extract_page_text(ctrl.pdf_bytes, 1)

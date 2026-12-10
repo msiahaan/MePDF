@@ -6,8 +6,9 @@ from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor, QImage, QPixmap
+from PySide6.QtGui import QColor, QImage, QPixmap, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -21,6 +22,8 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QSlider,
     QSpinBox,
     QTabWidget,
@@ -72,7 +75,13 @@ class WatermarkDialog(QDialog):
         super().__init__(parent)
         self.controller = controller
         self.setWindowTitle(f"Add Watermark — {controller.raw_title}")
-        self.resize(860, 620)
+
+        screen = QApplication.primaryScreen()
+        avail = screen.availableGeometry() if screen is not None else None
+        init_w = min(880, int(avail.width() * 0.90)) if avail is not None else 860
+        init_h = min(640, int(avail.height() * 0.85)) if avail is not None else 620
+        self.setMinimumSize(700, 480)
+        self.resize(init_w, init_h)
 
         self._text_color: tuple[float, float, float] = (0.55, 0.55, 0.55)
         self._image_bytes: bytes = b""
@@ -80,6 +89,7 @@ class WatermarkDialog(QDialog):
         self._preview_page_index: int = max(0, controller.current_page)
         self._result_config: Optional[WatermarkConfig] = None
         self._syncing_rotation = False
+        self._last_preview_qimg: Optional[QImage] = None
 
         self._preview_timer = QTimer(self)
         self._preview_timer.setSingleShot(True)
@@ -94,16 +104,25 @@ class WatermarkDialog(QDialog):
     # ------------------------------------------------------------------
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setSpacing(10)
+        outer.setContentsMargins(10, 10, 10, 10)
+        outer.setSpacing(8)
 
         body = QHBoxLayout()
         body.setSpacing(12)
         outer.addLayout(body, stretch=1)
 
-        # Left Column: Controls
-        left_col = QVBoxLayout()
-        left_col.setSpacing(8)
-        body.addLayout(left_col, stretch=5)
+        # Left Column: Scrollable Controls (so footer stays pinned on compact screens)
+        left_scroll = QScrollArea()
+        left_scroll.setWidgetResizable(True)
+        left_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body.addWidget(left_scroll, stretch=5)
+
+        left_container = QWidget()
+        left_col = QVBoxLayout(left_container)
+        left_col.setContentsMargins(0, 0, 6, 0)
+        left_col.setSpacing(6)
+        left_scroll.setWidget(left_container)
 
         # 1. Type Tabs (Text | Image)
         self.type_tabs = QTabWidget()
@@ -113,11 +132,11 @@ class WatermarkDialog(QDialog):
         # --- Tab 0: Text Watermark ---
         text_tab = QWidget()
         text_layout = QVBoxLayout(text_tab)
-        text_layout.setSpacing(8)
+        text_layout.setSpacing(6)
 
         self.text_edit = QPlainTextEdit("CONFIDENTIAL")
         self.text_edit.setPlaceholderText("Enter watermark text (supports multiple lines)...")
-        self.text_edit.setMaximumHeight(68)
+        self.text_edit.setMaximumHeight(54)
         self.text_edit.textChanged.connect(self._schedule_preview)
         text_layout.addWidget(self.text_edit)
 
@@ -208,6 +227,7 @@ class WatermarkDialog(QDialog):
         # 2. Appearance & Placement
         place_group = QGroupBox("Appearance && Placement")
         place_form = QFormLayout(place_group)
+        place_form.setVerticalSpacing(5)
 
         op_row = QHBoxLayout()
         self.slider_opacity = QSlider(Qt.Orientation.Horizontal)
@@ -270,6 +290,7 @@ class WatermarkDialog(QDialog):
         # 3. Target Page Range
         pages_group = QGroupBox("Page Range")
         pages_form = QFormLayout(pages_group)
+        pages_form.setVerticalSpacing(5)
 
         cur_1 = self.controller.current_page + 1
         self.scope_combo = QComboBox()
@@ -296,6 +317,7 @@ class WatermarkDialog(QDialog):
         pages_form.addRow("", self.lbl_scope_summary)
 
         left_col.addWidget(pages_group)
+        left_col.addStretch(1)
 
         # Right Column: Live WYSIWYG Preview
         preview_group = QGroupBox("Live Preview")
@@ -323,13 +345,24 @@ class WatermarkDialog(QDialog):
 
         self.preview_label = QLabel()
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_label.setMinimumSize(340, 440)
+        self.preview_label.setMinimumSize(240, 260)
+        self.preview_label.setSizePolicy(
+            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored
+        )
         self.preview_label.setStyleSheet(
             "background-color: #121216; border: 1px solid #334155; border-radius: 6px; padding: 6px;"
         )
         preview_layout.addWidget(self.preview_label, stretch=1)
 
-        # Footer Buttons
+        self.btn_preview_apply = QPushButton("✔ Apply Watermark")
+        self.btn_preview_apply.setProperty("primary", True)
+        self.btn_preview_apply.setToolTip(
+            "Apply this watermark configuration to the selected PDF pages"
+        )
+        self.btn_preview_apply.clicked.connect(self._on_apply_clicked)
+        preview_layout.addWidget(self.btn_preview_apply)
+
+        # Footer Buttons (always pinned outside scroll area)
         footer = QHBoxLayout()
         footer.addStretch()
 
@@ -339,6 +372,7 @@ class WatermarkDialog(QDialog):
 
         self.btn_apply = QPushButton("Apply Watermark")
         self.btn_apply.setProperty("primary", True)
+        self.btn_apply.setDefault(True)
         self.btn_apply.clicked.connect(self._on_apply_clicked)
         footer.addWidget(self.btn_apply)
 
@@ -549,18 +583,32 @@ class WatermarkDialog(QDialog):
         else:
             self.lbl_preview_badge.setText("Skipped by page range")
 
-        if not qimg.isNull():
-            pix = QPixmap.fromImage(qimg)
-            target_w = max(280, int((self.preview_label.width() - 16) * dpr))
-            target_h = max(360, int((self.preview_label.height() - 16) * dpr))
-            scaled = pix.scaled(
-                target_w,
-                target_h,
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-            scaled.setDevicePixelRatio(dpr)
-            self.preview_label.setPixmap(scaled)
+        self._last_preview_qimg = qimg if not qimg.isNull() else None
+        self._update_preview_pixmap()
+
+    def _update_preview_pixmap(self) -> None:
+        if self._last_preview_qimg is None or self._last_preview_qimg.isNull():
+            return
+        dpr = max(1.0, float(self.devicePixelRatioF()))
+        avail_w = max(180, self.preview_label.width() - 12)
+        avail_h = max(180, self.preview_label.height() - 12)
+        pix = QPixmap.fromImage(self._last_preview_qimg)
+        scaled = pix.scaled(
+            int(avail_w * dpr),
+            int(avail_h * dpr),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        scaled.setDevicePixelRatio(dpr)
+        self.preview_label.setPixmap(scaled)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self._update_preview_pixmap()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._update_preview_pixmap()
 
     def _on_apply_clicked(self) -> None:
         cfg = self.current_config()
