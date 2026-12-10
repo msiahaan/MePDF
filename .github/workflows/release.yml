@@ -30,7 +30,7 @@ jobs:
       - name: Run automated test suite
         run: pytest -v
 
-      - name: Build Windows Setup Wizard (.exe) & Portable (.zip)
+      - name: Build Windows Setup Wizard (.exe), Portable (.zip) & Store MSIX (.msix)
         shell: pwsh
         run: ./packaging/build_windows.ps1
 
@@ -41,6 +41,7 @@ jobs:
           path: |
             dist/installers/MePDF-Setup-*-win64.exe
             dist/installers/MePDF-Portable-*-win64.zip
+            dist/installers/MePDF-*-win64.msix
 
   build-macos:
     name: Build macOS DMG (${{ matrix.arch }})
@@ -111,5 +112,6 @@ jobs:
           files: |
             release_assets/MePDF-Setup-*-win64.exe
             release_assets/MePDF-Portable-*-win64.zip
+            release_assets/MePDF-*-win64.msix
             release_assets/MePDF-*-macOS-arm64.dmg
             release_assets/MePDF-*-macOS-x86_64.dmg

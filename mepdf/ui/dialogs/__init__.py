@@ -1,1 +1,1 @@
-"""Modal dialogs for MePDF (E-Signature, Organize Pages, Split/Merge, Encryption)."""
+"""Modal dialogs for MePDF (E-Signature, Organize Pages, Split/Merge, Encryption, Compress, Watermark)."""

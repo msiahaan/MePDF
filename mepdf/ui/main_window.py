@@ -182,6 +182,13 @@ class MainWindow(QMainWindow):
         self.act_split.triggered.connect(self.action_split_pdf)
         page_menu.addAction(self.act_split)
 
+        page_menu.addSeparator()
+        self.act_watermark = QAction("Watermark", self)
+        self.act_watermark.setToolTip("Add Text or Image Watermark to PDF (Ctrl+Shift+W)")
+        self.act_watermark.setShortcut(QKeySequence("Ctrl+Shift+W"))
+        self.act_watermark.triggered.connect(self.action_watermark_pdf)
+        page_menu.addAction(self.act_watermark)
+
         # Annotate & Redact Menu (PyMuPDF)
         annot_menu = menubar.addMenu("&Annotate && Sign")
         self.tool_group = QActionGroup(self)
@@ -270,6 +277,7 @@ class MainWindow(QMainWindow):
         self.toolbar.addAction(self.act_organize)
         self.toolbar.addAction(self.act_merge)
         self.toolbar.addAction(self.act_split)
+        self.toolbar.addAction(self.act_watermark)
         self.toolbar.addAction(self.act_encrypt)
         self.toolbar.addAction(self.act_compress)
         self.toolbar.addSeparator()
@@ -725,6 +733,18 @@ class MainWindow(QMainWindow):
         if tab is not None:
             tab.open_encryption_dialog()
 
+    def action_watermark_pdf(self) -> Optional[int]:
+        tab = self.current_tab()
+        if tab is None:
+            return None
+        affected = tab.open_watermark_dialog()
+        if affected is not None and affected > 0:
+            self.statusBar().showMessage(
+                f"Applied watermark to {affected} {'page' if affected == 1 else 'pages'}.",
+                6000,
+            )
+        return affected
+
     # ------------------------------------------------------------------
     # Status Bar, Theme & Sync Helpers
     # ------------------------------------------------------------------
@@ -775,6 +795,7 @@ class MainWindow(QMainWindow):
             self.act_rot_right,
             self.act_insert_blank,
             self.act_split,
+            self.act_watermark,
             self.act_encrypt,
             self.act_tool_pan,
             self.act_tool_highlight,
@@ -852,6 +873,7 @@ class MainWindow(QMainWindow):
         self.act_organize.setIcon(tm.icon("organize"))
         self.act_rot_left.setIcon(tm.icon("rotate_left"))
         self.act_rot_right.setIcon(tm.icon("rotate_right"))
+        self.act_watermark.setIcon(tm.icon("watermark"))
         self.act_encrypt.setIcon(tm.icon("encrypt"))
         self.act_compress.setIcon(tm.icon("compress"))
 

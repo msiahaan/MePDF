@@ -100,6 +100,29 @@ def draw_mepdf_icon(size: int = 512) -> Image.Image:
     return img
 
 
+def generate_msix_assets(assets_dir: Path, master: Image.Image) -> None:
+    """Generate Microsoft Store / MSIX tile & logo assets under `assets/msix/`."""
+    msix_dir = assets_dir / "msix"
+    msix_dir.mkdir(parents=True, exist_ok=True)
+
+    square_specs = [
+        ("Square44x44Logo.png", 44),
+        ("Square44x44Logo.targetsize-48_altform-unplated.png", 48),
+        ("StoreLogo.png", 50),
+        ("Square150x150Logo.png", 150),
+        ("Square310x310Logo.png", 310),
+    ]
+    for filename, px in square_specs:
+        resized = master.resize((px, px), Image.Resampling.LANCZOS)
+        resized.save(msix_dir / filename, format="PNG")
+
+    # Wide 310x150 tile: deep cobalt brand backdrop with centered 128px emblem
+    wide = Image.new("RGBA", (310, 150), (30, 64, 175, 255))
+    emblem = master.resize((128, 128), Image.Resampling.LANCZOS)
+    wide.paste(emblem, ((310 - 128) // 2, (150 - 128) // 2), emblem)
+    wide.save(msix_dir / "Wide310x150Logo.png", format="PNG")
+
+
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
     assets_dir = root / "assets"
@@ -117,10 +140,12 @@ def main() -> None:
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
     master.save(icns_path, format="ICNS")
+    generate_msix_assets(assets_dir, master)
     print(f"Generated icons in {assets_dir}:")
     print(f" - {png_path.name} ({png_path.stat().st_size} bytes)")
     print(f" - {ico_path.name} ({ico_path.stat().st_size} bytes)")
     print(f" - {icns_path.name} ({icns_path.stat().st_size} bytes)")
+    print(f" - msix/ Store tile assets (6 PNGs)")
 
 
 if __name__ == "__main__":

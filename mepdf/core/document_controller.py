@@ -10,6 +10,7 @@ from PySide6.QtGui import QImage, QUndoCommand, QUndoStack
 
 from mepdf.core.mupdf_engine import AnnotationInfo, MuPDFEngine, SearchMatch
 from mepdf.core.pikepdf_engine import EncryptionConfig, PikePDFEngine
+from mepdf.core.watermark import WatermarkConfig, WatermarkEngine
 
 
 class ToolMode(str, Enum):
@@ -412,6 +413,21 @@ class PDFDocumentController(QObject):
             structural=False,
             target_page=page_index,
         )
+
+    def apply_watermark(self, config: WatermarkConfig) -> int:
+        """Apply a Text or Image/Logo watermark as an undoable operation."""
+        new_bytes, affected_pages = WatermarkEngine.apply_watermark(
+            self._pdf_bytes, config
+        )
+        if affected_pages and new_bytes != self._pdf_bytes:
+            target_page = affected_pages[0] if len(affected_pages) == 1 else -1
+            self._push_state(
+                "Add Watermark",
+                new_bytes,
+                structural=False,
+                target_page=target_page,
+            )
+        return len(affected_pages)
 
     def add_redaction(
         self,

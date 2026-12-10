@@ -14,6 +14,7 @@ from mepdf.ui.dialogs.compress_dialog import CompressDialog
 from mepdf.ui.dialogs.encryption_dialog import EncryptionDialog
 from mepdf.ui.dialogs.organize_pages_dialog import OrganizePagesDialog, SplitPDFDialog
 from mepdf.ui.dialogs.signature_dialog import SignatureDialog
+from mepdf.ui.dialogs.watermark_dialog import WatermarkDialog
 from mepdf.ui.panels.annotation_panel import AnnotationListPanel
 from mepdf.ui.panels.inspector_panel import InspectorPanel
 from mepdf.ui.panels.search_redact_panel import SearchRedactPanel
@@ -133,4 +134,14 @@ class DocumentTabWidget(QWidget):
         dlg = CompressDialog(self.controller, self)
         if dlg.exec() and dlg.saved_path and dlg.saved_result is not None:
             return dlg.saved_path, dlg.saved_result, dlg.open_in_new_tab
+        return None
+
+    def open_watermark_dialog(self) -> Optional[int]:
+        if self.controller.page_count == 0:
+            return None
+        dlg = WatermarkDialog(self.controller, self)
+        if dlg.exec():
+            cfg = dlg.result_config()
+            if cfg is not None:
+                return self.controller.apply_watermark(cfg)
         return None

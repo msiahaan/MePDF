@@ -551,6 +551,13 @@ def create_vector_icon(
         p.drawLine(QPointF(mid_x, s - 4.5), QPointF(mid_x, s - 8.5))
         p.drawLine(QPointF(mid_x - 2.3, s - 6.5), QPointF(mid_x, s - 8.5))
         p.drawLine(QPointF(mid_x + 2.3, s - 6.5), QPointF(mid_x, s - 8.5))
+    elif name == "watermark":
+        # Document outline with translucent diagonal watermark band
+        p.drawRoundedRect(QRectF(3.5, 2.5, s - 7, s - 5), 2, 2)
+        p.setPen(QPen(accent, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawLine(QPointF(5.5, s - 5.5), QPointF(s - 5.5, 5.5))
+        p.setPen(QPen(fg, 1.3, Qt.PenStyle.DotLine, Qt.PenCapStyle.RoundCap))
+        p.drawLine(QPointF(6.5, s - 9.0), QPointF(s - 9.0, 6.5))
     elif name == "theme_dark":
         p.setBrush(QColor("#fbbf24"))
         p.setPen(QPen(QColor("#f59e0b"), 1.6))

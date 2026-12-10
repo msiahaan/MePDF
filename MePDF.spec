@@ -101,8 +101,8 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "MePDF",
             "CFBundleDisplayName": "MePDF",
-            "CFBundleShortVersionString": "1.0.1",
-            "CFBundleVersion": "1.0.1",
+            "CFBundleShortVersionString": "1.0.2",
+            "CFBundleVersion": "1.0.2",
             "NSHighResolutionCapable": True,
             "NSPrincipalClass": "NSApplication",
             "LSMinimumSystemVersion": "11.0",

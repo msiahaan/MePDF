@@ -14,6 +14,10 @@
   - Create signatures via **Draw** (freehand pad), **Type** (script fonts), or **Upload Image** (with automatic white-background removal).
   - Save signatures to your local library (`~/.mepdf/signatures/`) for 1-click reuse.
   - Drag and resize the signature box interactively on any PDF page before stamping.
+- **PDF Watermarking — Text & Image/Logo (`PyMuPDF` + `Pillow`)**:
+  - Add customizable **Text** (single/multi-line, Base14 fonts, size, color, presets like `CONFIDENTIAL` / `DRAFT`) or **Image / Logo** watermarks (with optional white-background transparency cleanup and page-relative scaling) via **Page -> Watermark...** (`Ctrl+Shift+W`) or the toolbar button.
+  - Configure opacity (`5%–100%`), arbitrary rotation (`-180°` to `180°`), single-anchor or **Tile Across Page** grid placement, layer order (**In Front of Content** or **Behind Page Content**), and target page ranges (**All**, **Current**, **Odd**, **Even**, or **Custom** ranges like `1-3, 5`).
+  - Includes a live WYSIWYG single-page preview and full per-tab `Undo` / `Redo` support.
 - **Two-Step Permanent Redaction & Metadata Sanitization (`PyMuPDF` + `pikepdf`)**:
   - Mark areas or search matches (`Search & Redact`) for redaction with customizable fill color and overlay text.
   - Click **Apply Redactions Permanently** to scrub underlying text, vector paths, and image pixels, with an option to sanitize document `/Info` and XMP metadata.
@@ -46,13 +50,14 @@ python -m venv .venv
 ## Building Installers (Windows & macOS)
 
 ### Pre-Built Release Installers (GitHub Actions)
-Pushing a version tag (e.g. `v1.0.1`) or running the **Build & Release Installers** workflow in [`.github/workflows/release.yml`](.github/workflows/release.yml) automatically builds and publishes:
+Pushing a version tag (e.g. `v1.0.2`) or running **Actions -> Build & Release Installers (Windows & macOS) -> Run workflow** (`workflow_dispatch` on a branch such as `1.0.2`) in [`.github/workflows/release.yml`](.github/workflows/release.yml) automatically builds:
 - **Windows (x64)**:
-  - `MePDF-Setup-1.0.1-win64.exe` (Inno Setup Wizard with automatic clean removal of prior MePDF versions before installing, license screen, shortcuts, optional `.pdf` file association, and uninstaller — while preserving saved signatures and settings)
-  - `MePDF-Portable-1.0.1-win64.zip` (Standalone portable folder)
+  - `MePDF-Setup-1.0.2-win64.exe` (Inno Setup Wizard with automatic clean removal of prior MePDF versions before installing, license screen, shortcuts, optional `.pdf` file association, and uninstaller — while preserving saved signatures and settings)
+  - `MePDF-Portable-1.0.2-win64.zip` (Standalone portable folder)
+  - `MePDF-1.0.2-win64.msix` (Microsoft Store / MSIX Desktop Bridge package with `.pdf` file association and Store visual assets)
 - **macOS (Apple Silicon & Intel)**:
-  - `MePDF-1.0.1-macOS-arm64.dmg` (`MePDF.app` + `Applications` drag-and-drop shortcut)
-  - `MePDF-1.0.1-macOS-x86_64.dmg` (`MePDF.app` + `Applications` drag-and-drop shortcut)
+  - `MePDF-1.0.2-macOS-arm64.dmg` (`MePDF.app` + `Applications` drag-and-drop shortcut)
+  - `MePDF-1.0.2-macOS-x86_64.dmg` (`MePDF.app` + `Applications` drag-and-drop shortcut)
 
 ### Local Build Commands
 - **Windows (PowerShell)**:
@@ -64,6 +69,21 @@ Pushing a version tag (e.g. `v1.0.1`) or running the **Build & Release Installer
   chmod +x packaging/build_macos.sh
   ./packaging/build_macos.sh
   ```
+
+### Microsoft Store Submission (MSIX)
+[`packaging/build_windows.ps1`](packaging/build_windows.ps1) packages `dist\installers\MePDF-1.0.2-win64.msix` using the Windows SDK (`makeappx.exe`) and [`packaging/windows/AppxManifest.xml`](packaging/windows/AppxManifest.xml).
+
+1. For **Microsoft Partner Center submission**, pass your reserved app identity and publisher CN so the `.msix` matches your Partner Center app reservation (leave unsigned — Microsoft Store signs the package during ingestion):
+   ```powershell
+   .\packaging\build_windows.ps1 `
+     -MsixIdentityName "YourPublisher.MePDF" `
+     -MsixPublisher "CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" `
+     -MsixPublisherDisplayName "Your Publisher Display Name"
+   ```
+2. For **local sideload testing** on Windows, pass `-SignMsix` to sign with a temporary self-signed certificate:
+   ```powershell
+   .\packaging\build_windows.ps1 -SignMsix
+   ```
 
 ## License
 

@@ -251,3 +251,63 @@ def test_print_and_compress_actions_and_compress_dialog(tmp_path: Path, qapp) ->
     dlg.close()
 
 
+def test_watermark_action_dialog_live_preview_and_undo(tmp_path: Path, qapp) -> None:
+    import io
+    from PIL import Image
+    from mepdf.core.mupdf_engine import MuPDFEngine
+    from mepdf.core.watermark import WatermarkPageScope, WatermarkType
+    from mepdf.ui.dialogs.watermark_dialog import WatermarkDialog
+
+    theme_mgr = ThemeManager(initial_mode=ThemeMode.DARK)
+    store = SignatureStore(storage_dir=tmp_path / "sigs4")
+    win = MainWindow(theme_manager=theme_mgr, signature_store=store)
+
+    # Disabled when no document is open
+    assert win.act_watermark.isEnabled() is False
+
+    tab = win.action_open_sample_pdf()
+    ctrl = tab.controller
+    assert win.act_watermark.isEnabled() is True
+    assert not win.act_watermark.icon().isNull()
+
+    win.action_toggle_theme()
+    assert not win.act_watermark.icon().isNull()
+
+    dlg = WatermarkDialog(ctrl, win)
+    assert dlg.preview_label.pixmap() is not None
+    assert not dlg.preview_label.pixmap().isNull()
+
+    # Configure custom range "1, 3" and preview page 2 (index 1 -> skipped)
+    custom_idx = dlg.scope_combo.findData(WatermarkPageScope.CUSTOM)
+    assert custom_idx >= 0
+    dlg.scope_combo.setCurrentIndex(custom_idx)
+    dlg.range_input.setText("1, 3")
+    dlg._step_preview_page(1)
+    assert "Skipped" in dlg.lbl_preview_badge.text()
+
+    # Switch to Image/Logo tab and verify image payload + background toggle
+    img_buf = io.BytesIO()
+    Image.new("RGB", (80, 40), (30, 64, 175)).save(img_buf, format="PNG")
+    dlg.type_tabs.setCurrentIndex(1)
+    dlg.set_image_bytes(img_buf.getvalue(), "logo.png", 80, 40)
+    dlg.chk_remove_bg.setChecked(True)
+    dlg.refresh_preview()
+    cfg_img = dlg.current_config()
+    assert cfg_img.watermark_type == WatermarkType.IMAGE
+    assert cfg_img.remove_white_background is True
+
+    # Switch back to Text tab, apply, and verify Undo/Redo via MainWindow
+    dlg.type_tabs.setCurrentIndex(0)
+    dlg.text_edit.setPlainText("VERIFIED 1.0.2")
+    applied = ctrl.apply_watermark(dlg.current_config())
+    assert applied == 2
+    assert "VERIFIED 1.0.2" in MuPDFEngine.extract_page_text(ctrl.pdf_bytes, 0)
+    assert "VERIFIED 1.0.2" not in MuPDFEngine.extract_page_text(ctrl.pdf_bytes, 1)
+
+    win.action_undo()
+    assert "VERIFIED 1.0.2" not in MuPDFEngine.extract_page_text(ctrl.pdf_bytes, 0)
+    win.action_redo()
+    assert "VERIFIED 1.0.2" in MuPDFEngine.extract_page_text(ctrl.pdf_bytes, 0)
+    dlg.close()
+
+
