@@ -101,26 +101,42 @@ def draw_mepdf_icon(size: int = 512) -> Image.Image:
 
 
 def generate_msix_assets(assets_dir: Path, master: Image.Image) -> None:
-    """Generate Microsoft Store / MSIX tile & logo assets under `assets/msix/`."""
+    """Generate Microsoft Store / MSIX tile, badge, & Portal logo assets."""
     msix_dir = assets_dir / "msix"
     msix_dir.mkdir(parents=True, exist_ok=True)
 
     square_specs = [
         ("Square44x44Logo.png", 44),
+        ("Square44x44Logo.scale-200.png", 88),
+        ("Square44x44Logo.targetsize-24_altform-unplated.png", 24),
         ("Square44x44Logo.targetsize-48_altform-unplated.png", 48),
+        ("Square44x44Logo.targetsize-256_altform-unplated.png", 256),
         ("StoreLogo.png", 50),
+        ("StoreLogo.scale-200.png", 100),
         ("Square150x150Logo.png", 150),
+        ("Square150x150Logo.scale-200.png", 300),
         ("Square310x310Logo.png", 310),
     ]
     for filename, px in square_specs:
         resized = master.resize((px, px), Image.Resampling.LANCZOS)
         resized.save(msix_dir / filename, format="PNG")
 
-    # Wide 310x150 tile: deep cobalt brand backdrop with centered 128px emblem
-    wide = Image.new("RGBA", (310, 150), (30, 64, 175, 255))
-    emblem = master.resize((128, 128), Image.Resampling.LANCZOS)
-    wide.paste(emblem, ((310 - 128) // 2, (150 - 128) // 2), emblem)
-    wide.save(msix_dir / "Wide310x150Logo.png", format="PNG")
+    # Wide tiles: deep cobalt brand backdrop with centered emblem (1x & 2x scale)
+    for filename, w, h, icon_px in [
+        ("Wide310x150Logo.png", 310, 150, 128),
+        ("Wide310x150Logo.scale-200.png", 620, 300, 256),
+    ]:
+        wide = Image.new("RGBA", (w, h), (30, 64, 175, 255))
+        emblem = master.resize((icon_px, icon_px), Image.Resampling.LANCZOS)
+        wide.paste(emblem, ((w - icon_px) // 2, (h - icon_px) // 2), emblem)
+        wide.save(msix_dir / filename, format="PNG")
+
+    # Partner Center Store Listing 300x300 Logo (ready to upload in Store Listing UI)
+    store_assets_dir = assets_dir.parent / "packaging" / "windows" / "store_assets"
+    store_assets_dir.mkdir(parents=True, exist_ok=True)
+    master.resize((300, 300), Image.Resampling.LANCZOS).save(
+        store_assets_dir / "StoreListingLogo-300x300.png", format="PNG"
+    )
 
 
 def main() -> None:
@@ -145,7 +161,8 @@ def main() -> None:
     print(f" - {png_path.name} ({png_path.stat().st_size} bytes)")
     print(f" - {ico_path.name} ({ico_path.stat().st_size} bytes)")
     print(f" - {icns_path.name} ({icns_path.stat().st_size} bytes)")
-    print(f" - msix/ Store tile assets (6 PNGs)")
+    print(f" - msix/ Store tile assets (12 PNGs)")
+    print(f" - packaging/windows/store_assets/StoreListingLogo-300x300.png")
 
 
 if __name__ == "__main__":

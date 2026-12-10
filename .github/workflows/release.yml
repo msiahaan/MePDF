@@ -5,6 +5,19 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      msix_identity_name:
+        description: "Microsoft Partner Center Package Identity Name (e.g. 12345msiahaan.MePDF)"
+        required: false
+        default: "msiahaan.MePDF"
+      msix_publisher:
+        description: "Microsoft Partner Center Publisher CN (e.g. CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX)"
+        required: false
+        default: "CN=msiahaan"
+      msix_publisher_display_name:
+        description: "Microsoft Partner Center Publisher Display Name"
+        required: false
+        default: "msiahaan"
 
 permissions:
   contents: write
@@ -32,7 +45,14 @@ jobs:
 
       - name: Build Windows Setup Wizard (.exe), Portable (.zip) & Store MSIX (.msix)
         shell: pwsh
-        run: ./packaging/build_windows.ps1
+        run: |
+          $idName = "${{ inputs.msix_identity_name }}"
+          if ([string]::IsNullOrWhiteSpace($idName)) { $idName = "msiahaan.MePDF" }
+          $pub = "${{ inputs.msix_publisher }}"
+          if ([string]::IsNullOrWhiteSpace($pub)) { $pub = "CN=msiahaan" }
+          $pubDisplay = "${{ inputs.msix_publisher_display_name }}"
+          if ([string]::IsNullOrWhiteSpace($pubDisplay)) { $pubDisplay = "msiahaan" }
+          ./packaging/build_windows.ps1 -MsixIdentityName $idName -MsixPublisher $pub -MsixPublisherDisplayName $pubDisplay
 
       - name: Upload Windows Installer Artifacts
         uses: actions/upload-artifact@v4

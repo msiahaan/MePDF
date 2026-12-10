@@ -84,6 +84,7 @@ Pushing a version tag (e.g. `v1.0.2`) or running **Actions -> Build & Release In
    ```powershell
    .\packaging\build_windows.ps1 -SignMsix
    ```
+3. See [`packaging/windows/STORE_SUBMISSION.md`](packaging/windows/STORE_SUBMISSION.md) for the complete Microsoft Store Partner Center guide, Store listing copy, pre-captured `1920×1080` screenshots (`packaging/windows/store_assets/`), and [`PRIVACY.md`](PRIVACY.md).
 
 ## License
 

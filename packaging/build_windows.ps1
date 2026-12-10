@@ -132,7 +132,6 @@ if (-not $SkipMsix) {
         New-Item -ItemType Directory -Force -Path $MsixAppDir | Out-Null
         New-Item -ItemType Directory -Force -Path $MsixAssetsDir | Out-Null
 
-        Copy-Item -Path (Join-Path $RootDir "dist\MePDF\*") -Destination $MsixAppDir -Recurse -Force
         Copy-Item -Path (Join-Path $RootDir "assets\msix\*") -Destination $MsixAssetsDir -Force
 
         $ManifestTemplate = Join-Path $RootDir "packaging\windows\AppxManifest.xml"
@@ -143,7 +142,22 @@ if (-not $SkipMsix) {
         $ManifestContent = $ManifestContent.Replace("{{VERSION_4PART}}", $MsixVersion)
 
         $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-        [System.IO.File]::WriteAllText((Join-Path $MsixStage "AppxManifest.xml"), $ManifestContent, $Utf8NoBom)
+        $ManifestOut = Join-Path $MsixStage "AppxManifest.xml"
+        [System.IO.File]::WriteAllText($ManifestOut, $ManifestContent, $Utf8NoBom)
+
+        $MakePriExe = Join-Path (Split-Path -Parent $MakeAppxExe) "makepri.exe"
+        if (Test-Path $MakePriExe) {
+            Write-Host "==> Indexing multi-scale MSIX assets via makepri.exe..." -ForegroundColor Cyan
+            $PriConfig = Join-Path $MsixStage "priconfig.xml"
+            $PriOut = Join-Path $MsixStage "resources.pri"
+            & $MakePriExe createconfig /cf $PriConfig /dq en-US /o | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed with exit code $LASTEXITCODE" }
+            & $MakePriExe new /pr $MsixStage /cf $PriConfig /mn $ManifestOut /of $PriOut /o
+            if ($LASTEXITCODE -ne 0) { throw "makepri new failed with exit code $LASTEXITCODE" }
+            Remove-Item $PriConfig -Force -ErrorAction SilentlyContinue
+        }
+
+        Copy-Item -Path (Join-Path $RootDir "dist\MePDF\*") -Destination $MsixAppDir -Recurse -Force
 
         Write-Host "==> Step 5/5: Creating Microsoft Store MSIX ($MsixOut)..." -ForegroundColor Cyan
         & $MakeAppxExe pack /o /d $MsixStage /p $MsixOut
