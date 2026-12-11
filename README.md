@@ -50,7 +50,7 @@ python -m venv .venv
 ## Building Installers (Windows & macOS)
 
 ### Pre-Built Release Installers (GitHub Actions)
-Pushing a version tag (e.g. `v1.0.2`) or running **Actions -> Build & Release Installers (Windows & macOS) -> Run workflow** (`workflow_dispatch` on a branch such as `1.0.2`) in [`.github/workflows/release.yml`](.github/workflows/release.yml) automatically builds:
+Pushing a version tag (e.g. `v1.0.2`) or running **Actions -> Build & Release Installers (Windows & macOS) -> Run workflow** (`workflow_dispatch` on `main`, optionally checking `publish_release` with a `release_tag` such as `v1.0.2` to publish a GitHub Release) in [`.github/workflows/release.yml`](.github/workflows/release.yml) automatically builds:
 - **Windows (x64)**:
   - `MePDF-Setup-1.0.2-win64.exe` (Inno Setup Wizard with automatic clean removal of prior MePDF versions before installing, license screen, shortcuts, optional `.pdf` file association, and uninstaller — while preserving saved signatures and settings)
   - `MePDF-Portable-1.0.2-win64.zip` (Standalone portable folder)

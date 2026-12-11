@@ -6,16 +6,29 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
+      publish_release:
+        description: "Publish or update GitHub Release with built installers (leave unchecked for Store-only MSIX builds)"
+        type: boolean
+        required: false
+        default: false
+      release_tag:
+        description: "Release tag name when publishing via workflow_dispatch (e.g. v1.0.2)"
+        type: string
+        required: false
+        default: ""
       msix_identity_name:
         description: "Microsoft Partner Center Package Identity Name (e.g. 12345msiahaan.MePDF)"
+        type: string
         required: false
         default: "msiahaan.MePDF"
       msix_publisher:
         description: "Microsoft Partner Center Publisher CN (e.g. CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX)"
+        type: string
         required: false
         default: "CN=msiahaan"
       msix_publisher_display_name:
         description: "Microsoft Partner Center Publisher Display Name"
+        type: string
         required: false
         default: "msiahaan"
 
@@ -116,7 +129,9 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs: [build-windows, build-macos]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_release == true && inputs.release_tag != '')
     runs-on: ubuntu-latest
     steps:
       - name: Download all built installer artifacts
@@ -128,6 +143,8 @@ jobs:
       - name: Create GitHub Release & Upload Installers
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           files: |
             release_assets/MePDF-Setup-*-win64.exe
